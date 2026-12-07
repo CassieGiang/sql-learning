@@ -1,0 +1,285 @@
+{
+  "id": "ledger-audit",
+  "title": "Ledger Audit",
+  "version": "0.1.0",
+  "engine": "plain",
+  "pipeline": 2,
+  "template": "investigation",
+  "workflow": "investigation",
+  "genre": "Investigation / deduction",
+  "entry": "game/index.html",
+  "domain": "SQL querying of a bank transaction database for anti-money-laundering and fraud checks (SQLite dialect)",
+  "knowledgeGoal": "Write SQL (SELECT, WHERE, ORDER BY, LIMIT, GROUP BY, COUNT DISTINCT, HAVING, INNER JOIN, LEFT JOIN) to isolate the one account that matches an audit rule, avoiding classic query mistakes.",
+  "minutes": 20,
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "1-bit-dither",
+    "stylisation": "Hard monochrome silhouettes and ordered dots.",
+    "palette": [
+      "#161b20",
+      "#e8edde",
+      "#161b20",
+      "#303d46",
+      "#ffffff",
+      "#4b222a",
+      "#304c42",
+      "#7f8a81",
+      "#161b20",
+      "#d0d9ca"
+    ],
+    "camera": "Flat compliance desk: case file, schema list, SQL console and results grid.",
+    "conceit": "Monochrome Dither"
+  },
+  "templateStyle": {
+    "pack": "monochrome-dither",
+    "version": 1,
+    "status": "preview"
+  },
+  "i18n": {
+    "default": "en",
+    "locales": [
+      "en"
+    ],
+    "dir": "game/i18n"
+  },
+  "onboarding": {
+    "firstAction": "query"
+  },
+  "perf": {
+    "seed": 1,
+    "actions": []
+  },
+  "baselines": {
+    "informed": "agents/informed.mjs"
+  },
+  "env": {
+    "version": 1,
+    "observationSpace": {
+      "type": "object",
+      "properties": {
+        "round": {
+          "type": "integer"
+        },
+        "good": {
+          "type": "integer"
+        },
+        "bad": {
+          "type": "integer"
+        },
+        "target": {
+          "type": "integer"
+        },
+        "attempts": {
+          "type": "integer"
+        },
+        "strikes": {
+          "type": "integer"
+        },
+        "review": {
+          "type": "boolean"
+        },
+        "verdict": {
+          "type": "string"
+        },
+        "flagged": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tables": {
+          "type": "object",
+          "properties": {
+            "customers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string"
+                  },
+                  "full_name": {
+                    "type": "string"
+                  },
+                  "birth_date": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "customer_since": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "accounts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "customer_id": {
+                    "type": "string"
+                  },
+                  "account_type": {
+                    "type": "string"
+                  },
+                  "opened": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tx_id": {
+                    "type": "integer"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "from_account": {
+                    "type": "string"
+                  },
+                  "to_account": {
+                    "type": "string"
+                  },
+                  "counterparty": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "tx_time": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "logins": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "login_id": {
+                    "type": "integer"
+                  },
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "login_time": {
+                    "type": "string"
+                  },
+                  "device": {
+                    "type": "string"
+                  },
+                  "ip_country": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "actionSpace": {
+      "flag-ACC-1001": {},
+      "flag-ACC-1002": {},
+      "flag-ACC-1003": {},
+      "flag-ACC-1004": {},
+      "flag-ACC-1005": {},
+      "flag-ACC-1006": {},
+      "flag-ACC-1007": {},
+      "flag-ACC-1008": {},
+      "flag-ACC-1009": {},
+      "flag-ACC-1010": {},
+      "flag-ACC-1011": {},
+      "flag-ACC-1012": {},
+      "flag-ACC-1013": {},
+      "flag-ACC-1014": {},
+      "flag-ACC-1015": {},
+      "flag-ACC-1016": {},
+      "flag-ACC-1017": {},
+      "flag-ACC-1018": {},
+      "flag-ACC-1019": {},
+      "flag-ACC-1020": {},
+      "flag-ACC-1021": {},
+      "flag-ACC-1022": {},
+      "flag-ACC-1023": {},
+      "flag-ACC-1024": {},
+      "flag-ACC-1025": {},
+      "flag-ACC-1026": {},
+      "flag-ACC-1027": {},
+      "flag-ACC-1028": {},
+      "flag-ACC-1029": {},
+      "flag-ACC-1030": {},
+      "flag-ACC-1031": {},
+      "flag-ACC-1032": {},
+      "flag-ACC-1033": {},
+      "flag-ACC-1034": {},
+      "next": {},
+      "wait": {}
+    },
+    "seats": {
+      "mode": "turn",
+      "ids": [
+        "player"
+      ]
+    },
+    "tasks": {
+      "difficulties": [
+        0,
+        1,
+        2
+      ],
+      "defaultDifficulty": 1,
+      "scenarios": [
+        "solo"
+      ],
+      "splits": {
+        "train": {
+          "from": 100000,
+          "to": 199999
+        },
+        "heldout": {
+          "from": 400000,
+          "to": 499999
+        },
+        "showcase": {
+          "from": 700000,
+          "to": 709999
+        }
+      }
+    },
+    "capabilities": [
+      {
+        "id": "relational-audit-query",
+        "description": "Find the single account that satisfies an audit rule over joined bank tables, resisting near-miss decoys.",
+        "eval": {
+          "split": "heldout",
+          "scenario": "solo",
+          "metrics": [
+            "verified success",
+            "cases solved",
+            "wrong flags"
+          ]
+        },
+        "leakCheck": "Answers are regenerated from the seed; no answer is exposed in the observation."
+      }
+    ]
+  },
+  "style": {
+    "pack": "monochrome-dither"
+  }
+}

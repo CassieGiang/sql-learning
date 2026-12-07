@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-pack="monochrome-dither" data-ga-flow="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ledger Audit — learn SQL by catching fraud</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style-pack/entry.css" data-ga-style>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="stage" data-ga-world>
+    <header id="mast">
+      <div class="brand">
+        <h1>LEDGER AUDIT</h1>
+        <p class="sub">Kestrel Savings · compliance desk · March 2026</p>
+      </div>
+      <div id="stats" data-ga-hud="critical"></div>
+    </header>
+
+    <section id="desk">
+      <aside id="left">
+        <article id="case" class="panel">
+          <p class="tag" id="case-tag"></p>
+          <h2 id="case-title"></h2>
+          <p id="case-brief"></p>
+          <div id="hint" hidden></div>
+          <button type="button" class="ga-button small" id="hint-btn">Hint</button>
+        </article>
+        <article id="schema" class="panel">
+          <h3>Tables <span class="muted">(click to insert)</span></h3>
+          <div id="schema-list"></div>
+          <button type="button" class="ga-button small ghost" id="reset-db" title="Undo any UPDATE/DELETE you ran">Reset database</button>
+        </article>
+      </aside>
+
+      <section id="right">
+        <div id="editor-wrap" class="panel">
+          <div class="row">
+            <h3>SQL console <span class="muted">SQLite · Ctrl+Enter to run</span></h3>
+            <button type="button" class="ga-button" id="run" data-ga-action="query">Run ▶</button>
+          </div>
+          <textarea id="sql" spellcheck="false" autocomplete="off" aria-label="SQL query"></textarea>
+        </div>
+        <form id="flag" class="panel">
+          <label for="flag-input">Flag the suspicious account</label>
+          <input id="flag-input" placeholder="ACC-1001" autocomplete="off" spellcheck="false">
+          <button type="submit" class="ga-button" data-primary id="flag-btn">Flag account</button>
+          <span class="muted">Tip: click any account ID in the results to copy it here.</span>
+        </form>
+        <div id="results" class="panel" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <div id="news" class="ga-toast" data-ga-feedback aria-live="polite"></div>
+
+    <section id="review" class="ga-menu overlay" hidden role="dialog" aria-modal="true">
+      <div class="card">
+        <h2 id="review-title"></h2>
+        <p id="review-text"></p>
+        <h3>One way to find it</h3>
+        <pre id="review-sql"></pre>
+        <div class="buttons">
+          <button type="button" class="ga-button ghost" id="try-solution">Load this query</button>
+          <button type="button" class="ga-button" data-primary id="next-case">Next case →</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="ready" class="ga-menu overlay" role="dialog" aria-modal="true">
+      <div class="card">
+        <h2>LEDGER AUDIT</h2>
+        <p>You are the new compliance auditor at <b>Kestrel Savings</b>. A month of the bank's data sits in a real SQL database.
+          Six alerts have come in. For each one, <b>write SQL queries</b> to dig through the data, then <b>flag the account</b> behind it.</p>
+        <p>Cases start with <code>SELECT … WHERE</code> and build up to <code>GROUP BY</code>, <code>HAVING</code> and <code>JOIN</code>.
+          Every case hides a trap that catches a classic SQL mistake. Wrong flags use up attempts.</p>
+        <p id="ready-goal"></p>
+        <button type="button" class="ga-button" data-primary id="start" data-ga-ui="start" disabled>Loading SQL engine…</button>
+      </div>
+    </section>
+
+    <section id="end" class="ga-menu overlay" hidden role="dialog" aria-modal="true">
+      <div class="card">
+        <h2 id="end-title"></h2>
+        <p id="end-text" data-ga-cause></p>
+        <ol id="tally"></ol>
+        <div class="buttons">
+          <button type="button" class="ga-button ghost" id="replay">Replay this month</button>
+          <button type="button" class="ga-button" data-primary id="restart" data-ga-ui="restart">New month of data →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="vendor/sql-wasm.js"></script>
+  <script src="vendor/sql-wasm-binary.js"></script>
+  <script src="ga-kernel.js"></script>
+  <script src="rules.js"></script>
+  <script src="cases.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

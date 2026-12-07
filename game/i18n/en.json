@@ -1,0 +1,8 @@
+{
+  "title": "Ledger Audit",
+  "goal": "Solve the audit cases with SQL",
+  "start": "Open the case files",
+  "restart": "New month of data",
+  "win": "Audit passed",
+  "loss": "Audit failed"
+}

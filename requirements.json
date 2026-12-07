@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": [
+    "set https://github.com/HKUDS/Game-Anything up for me so i can learn sql",
+    "Game: Bank fraud audit",
+    "Input: Type real SQL",
+    "Scope: Basics to JOINs",
+    "Look: Monochrome Dither"
+  ],
+  "requirements": [
+    {
+      "id": "R1",
+      "source": "owner",
+      "text": "The player types real SQL and it runs on a real SQLite engine in the browser.",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "source": "owner",
+      "text": "Six cases progress from WHERE through ORDER BY/LIMIT, GROUP BY, HAVING/COUNT DISTINCT, INNER JOIN and LEFT JOIN.",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R3",
+      "source": "owner",
+      "text": "Flagging the correct account closes the case.",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [],
+        "expect": "st === \"playing\" && s.round === 0"
+      }
+    },
+    {
+      "id": "R4",
+      "source": "assumed",
+      "assumed": true,
+      "text": "English UI, desktop browser, mouse and keyboard, about 20 minutes per run; each new seed generates a new month of data.",
+      "check": {
+        "kind": "play"
+      }
+    }
+  ]
+}

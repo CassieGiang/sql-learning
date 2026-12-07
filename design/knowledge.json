@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "statement": "A query isolates a record only when every condition in the lead is expressed: comparison operators, type filters, bounds, DISTINCT counts, HAVING on groups, and the right join type.",
+      "misconception": "Leaving out one condition (>= for >, no upper bound, COUNT(*) for COUNT(DISTINCT), INNER JOIN where LEFT JOIN is needed) still gives the right account.",
+      "sourceId": "sqlite-lang",
+      "section": "SQLite SQL language: SELECT, aggregate functions, JOIN",
+      "boundary": "simplified",
+      "boundaryNote": "SQLite dialect; one month of synthetic data; rules are simplified versions of AML checks.",
+      "verification": "Each case has a planted decoy that the naive query returns; tested over 300 seeds.",
+      "dependsOn": []
+    }
+  ]
+}
