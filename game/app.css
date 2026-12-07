@@ -117,3 +117,10 @@ html[data-mode="tutorial"] #desk { grid-template-columns: minmax(340px, 500px) 1
 #lesson-task .task-label { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
 .lesson-nav { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
 #ready .buttons, #end .buttons { justify-content: flex-end; }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.menu-grid h3 { grid-column: 1 / -1; margin: 6px 0 0; }
+.menu-grid .ga-button { text-align: left; padding: 10px 12px; }
+.menu-grid small { display: block; font-weight: 400; font-size: 12px; opacity: .85; margin-top: 2px; }
+@media (max-width: 560px) { .menu-grid { grid-template-columns: 1fr; } }
+.exam { display: block; font-weight: 400; margin-top: 4px; }
+#stats .track { border: 2px solid var(--ga-surface); padding: 1px 6px; }

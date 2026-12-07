@@ -6,6 +6,7 @@
     browserTier: 1,
     attempts: [4, 3, 2],
     targets: [3, 4, 5],
+    tracks: ['basic', 'interview'],
     family: 'investigation',
   };
   const wait = { id: 'wait', type: 'wait', idle: true };
@@ -58,7 +59,7 @@
     }
     const ids = accounts.map((a) => a.account_id);
     const pool = shuffle(ids.filter((_, i) => i < 28 || i >= 30));
-    const [c1, c1d, c2, c3, c3d, big, c4, c4d, c6, dormant] = pool;
+    const [c1, c1d, c2, c3, c3d, big, c4, c4d, c6, dormant, c7, c7d, c8, c9, c9d, c10, c10d, c11, c11d, c12] = pool;
     const minorPick = ri(0, 1);
     const c5 = ids[28 + minorPick];
     const c5d = ids[29 - minorPick];
@@ -71,7 +72,16 @@
 
     // Everyday noise. Bounds are chosen so that only planted rows can answer a case.
     for (let i = 0; i < 80; i++) add('deposit', null, pick(noise), 'Salary / cash', cents(ri(50, 2999)), when());
-    for (let i = 0; i < 60; i++) add('withdrawal', pick(noise), null, 'ATM', ri(2, 80) * 10, when());
+    const atmDay = {};
+    const c1dDay = ri(1, 31);
+    for (let i = 0; i < 60; i++) {
+      const acct = pick(noise);
+      const day = ri(1, 31);
+      const key = acct + '/' + day;
+      if ((atmDay[key] || 0) >= 2 || (acct === c1d && day === c1dDay) || acct === c12) { i--; continue; }
+      atmDay[key] = (atmDay[key] || 0) + 1;
+      add('withdrawal', acct, null, 'ATM', ri(2, 80) * 10, when(day));
+    }
     for (let i = 0; i < 120; i++) add('card', pick(noise), null, pick(MERCHANTS), cents(ri(3, 399)), when());
     for (let i = 0; i < 50; i++) add('transfer', pick(noise), null, pick(PAYEES), cents(ri(20, 4499)), when());
     const senders = {};
@@ -89,7 +99,7 @@
 
     // Case 1: an ATM withdrawal above the 2,000 limit, plus one at exactly 2,000.
     add('withdrawal', c1, null, 'ATM', ri(24, 39) * 100, when(null, 0, 4));
-    add('withdrawal', c1d, null, 'ATM', 2000, when());
+    add('withdrawal', c1d, null, 'ATM', 2000, when(c1dDay));
     // Case 2: the largest transfer of the month.
     add('transfer', c2, null, 'Offshore Holdings Ltd', cents(ri(6000, 8800)), when());
     // Case 3: structuring just under 10,000, a weaker copy, and legitimate large deposits.
@@ -108,8 +118,42 @@
     // Case 6: transfers from an account that has never logged in, plus a dormant account.
     for (let i = 0; i < 3; i++) add('transfer', c6, null, pick(PAYEES), cents(ri(800, 3999)), when());
 
+    // Interview 1: one card payment far above the average card payment, and a large-but-normal one.
+    add('card', c7, null, 'Jewellery Royal', cents(ri(4500, 6000)), when());
+    add('card', c7d, null, 'Home Depot CZ', cents(ri(1600, 1900)), when());
+    // Interview 2: the runner-up transfer (largest is case 2's).
+    add('transfer', c8, null, 'Shell Trading Co', cents(ri(5000, 5900)), when());
+    // Interview 3: card testing, 4-5 tiny payments within a few minutes; decoy spreads them over a day.
+    {
+      const day = ri(1, 31); const h = ri(1, 4); let m = ri(0, 40);
+      for (let i = 0, n = ri(4, 5); i < n; i++) { add('card', c9, null, pick(['Online Store', 'Phone Shop', 'Cafe Orbit']), cents(ri(1, 4)), `2026-03-${pad(day)} ${pad(h)}:${pad(m)}`); m += ri(1, 2); }
+      const d2 = ri(1, 31);
+      [8, 11, 15, 19].forEach((hh) => add('card', c9d, null, pick(['Metro Pass', 'Cafe Orbit']), cents(ri(1, 4)), `2026-03-${pad(d2)} ${pad(hh)}:${pad(ri(0, 59))}`));
+    }
+    // Interview 4: a payment posted twice (same account, amount, minute); decoy pays the same amount on two days.
+    {
+      const amt = cents(ri(40, 380)); const t = when(); const shop = pick(MERCHANTS);
+      add('card', c10, null, shop, amt, t); add('card', c10, null, shop, amt, t);
+      const sub = cents(ri(20, 60));
+      add('card', c10d, null, 'Gym Club', sub, when(ri(1, 10))); add('card', c10d, null, 'Gym Club', sub, when(ri(20, 31)));
+    }
+    // Interview 6: three ATM withdrawals in one day, each within the limit, together above it.
+    {
+      const day = ri(1, 31);
+      for (let i = 0; i < 3; i++) add('withdrawal', c12, null, 'ATM ' + pick(['Mustek', 'Andel', 'Florenc', 'Dejvicka']), ri(70, 90) * 10, when(day));
+    }
+    // Interview 5 needs at least two transfers to pick from.
+    add('transfer', c11, null, pick(PAYEES), cents(ri(200, 3000)), when());
+    add('transfer', c11d, null, pick(PAYEES), cents(ri(200, 3000)), when());
+
     const ordered = tx.sort((a, b) => (a.tx_time < b.tx_time ? -1 : a.tx_time > b.tx_time ? 1 : 0))
       .map((row, i) => ({ tx_id: 5001 + i, ...row }));
+    // Interview 5: the nightly export of transfers to the regulator, with two defects.
+    const transfers = ordered.filter((t) => t.type === 'transfer');
+    const changed = transfers.filter((t) => t.from_account === c11).pop();
+    const missing = transfers.filter((t) => t.from_account === c11d).pop();
+    const regulator_export = transfers.filter((t) => t !== missing).map((t) => ({ tx_id: t.tx_id, account_id: t.from_account ?? t.to_account,
+      amount: t === changed ? Math.round((t.amount + pick([-100, 100, 9, -9, 90])) * 100) / 100 : t.amount }));
     const logins = [];
     ids.filter((id) => id !== c6 && id !== dormant).forEach((id) => {
       const device = pick(DEVICES);
@@ -119,9 +163,9 @@
     const loginRows = logins.map((row, i) => ({ login_id: 1 + i, ...row }));
 
     return {
-      db: { customers, accounts, transactions: ordered, logins: loginRows },
-      answers: [c1, c2, c3, c4, c5, c6],
-      traps: [c1d, big, big, c4d, c5d, dormant],
+      db: { customers, accounts, transactions: ordered, logins: loginRows, regulator_export },
+      answers: [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12],
+      traps: [c1d, big, big, c4d, c5d, dormant, c7d, c2, c9d, c10d, c11d, c1],
     };
   }
 
@@ -136,7 +180,8 @@
 
   function start(S, random) {
     const month = makeMonth(random);
-    const T = { ...S, db: month.db, answers: month.answers, traps: month.traps,
+    const k = (S.track || 0) * config.cases;
+    const T = { ...S, db: month.db, answers: month.answers.slice(k, k + config.cases), traps: month.traps.slice(k, k + config.cases),
       target: config.targets[S.tier], strikes: 0, results: [], gain: 0 };
     openCase(T);
     return T;
@@ -154,7 +199,7 @@
   const game = {
     config,
     status,
-    init(seed, tools) { return start({ seed, tier: config.browserTier, round: 0, good: 0, bad: 0, last: '', notice: '', events: [] }, tools.rand); },
+    init(seed, tools) { return start({ seed, track: (typeof window !== 'undefined' && window.LEDGER_TRACK) || 0, tier: config.browserTier, round: 0, good: 0, bad: 0, last: '', notice: '', events: [] }, tools.rand); },
     phase: (S) => (S.review ? 'review' : 'investigate'),
     progress: (S) => Math.max(0, Math.min(1, S.good / S.target)),
     actions(S) {
@@ -191,7 +236,7 @@
     },
     observe(S) {
       return { round: S.round, good: S.good, bad: S.bad, target: S.target, attempts: S.left,
-        strikes: S.strikes, review: S.review, verdict: S.verdict, flagged: [...S.blamed], tables: publicTables(S.db) };
+        track: S.track || 0, strikes: S.strikes, review: S.review, verdict: S.verdict, flagged: [...S.blamed], tables: publicTables(S.db) };
     },
   };
 
@@ -199,11 +244,11 @@
     ...game,
     env: {
       observe: game.observe,
-      task({ difficulty }, random) { return { tier: [0, 1, 2][difficulty] ?? 1, offset: 1 + Math.floor(random() * 31) }; },
+      task({ difficulty, scenario }, random) { return { tier: [0, 1, 2][difficulty] ?? 1, track: scenario === 'interview' ? 1 : 0, offset: 1 + Math.floor(random() * 31) }; },
       setup(S, task) {
         let word = (S.seed ^ Math.imul(task.spec.offset, 2654435761)) >>> 0;
         const random = () => { word = (Math.imul(word, 1664525) + 1013904223) >>> 0; return word / 4294967296; };
-        Object.assign(S, start({ seed: S.seed, tier: task.spec.tier, round: 0, good: 0, bad: 0, last: '', notice: '', events: [] }, random));
+        Object.assign(S, start({ seed: S.seed, track: task.spec.track || 0, tier: task.spec.tier, round: 0, good: 0, bad: 0, last: '', notice: '', events: [] }, random));
       },
       reward: (S) => (status(S) === 'lost' ? -1 : S.gain),
       verify(S) {

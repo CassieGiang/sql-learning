@@ -85,15 +85,19 @@
       <div class="card">
         <h2>LEDGER AUDIT</h2>
         <p>You are the new compliance auditor at <b>Kestrel Savings</b>. A month of the bank's data sits in a real SQL database.
-          Six alerts have come in. For each one, <b>write SQL queries</b> to dig through the data, then <b>flag the account</b> behind it.</p>
-        <p>Cases start with <code>SELECT … WHERE</code> and build up to <code>GROUP BY</code>, <code>HAVING</code> and <code>JOIN</code>.
-          Every case hides a trap that catches a classic SQL mistake. Wrong flags use up attempts.</p>
+          Each alert hides one account. <b>Write SQL queries</b> to dig through the data, then <b>flag the account</b> behind it.</p>
+        <p>Every case hides a trap that catches a classic SQL mistake. Wrong flags use up attempts. New to SQL or rusty? Start with Tutorial 1.</p>
         <p id="ready-goal"></p>
-        <p><b>New to SQL or rusty?</b> Start with the 12-lesson tutorial (about 30 minutes). It starts from zero and checks each answer for you.</p>
-        <div class="buttons">
-          <button type="button" class="ga-button ghost" id="start" data-ga-ui="start" disabled>Skip to the cases</button>
-          <button type="button" class="ga-button" data-primary id="start-tutorial" disabled>Loading SQL engine…</button>
+        <p id="loading" class="muted">Loading SQL engine…</p>
+        <div class="menu-grid">
+          <h3>Learn</h3>
+          <button type="button" class="ga-button" data-primary id="start-tutorial" disabled>Tutorial 1: Basics <small>12 lessons · start here</small></button>
+          <button type="button" class="ga-button ghost" id="start-tutorial2" disabled>Tutorial 2: Interview level <small>13 lessons</small></button>
+          <h3>Play</h3>
+          <button type="button" class="ga-button ghost" id="start" data-ga-ui="start" disabled>Basic cases <small>WHERE → JOIN</small></button>
+          <button type="button" class="ga-button ghost" id="start-interview" disabled>Interview cases <small>subqueries, windows, QA checks</small></button>
         </div>
+        <label class="exam"><input type="checkbox" id="exam"> <b>Exam mode</b>: no hints, no starter queries, no error tips, like a real interview</label>
       </div>
     </section>
 
@@ -104,6 +108,7 @@
         <ol id="tally"></ol>
         <div class="buttons">
           <button type="button" class="ga-button ghost" id="replay">Replay this month</button>
+          <button type="button" class="ga-button ghost" id="switch-track"></button>
           <button type="button" class="ga-button" data-primary id="restart" data-ga-ui="restart">New month of data →</button>
         </div>
       </div>

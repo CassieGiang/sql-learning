@@ -157,4 +157,187 @@ JOIN customers c ON c.customer_id = a.customer_id;</pre>
     expected: 'SELECT type, COUNT(*) AS n FROM transactions GROUP BY type HAVING COUNT(*) > 50 ORDER BY n DESC;',
     ordered: true,
   },
+  // ---------------- Part 2: interview level ----------------
+  {
+    part: 2, topic: 'Subquery',
+    title: 'A query inside a query',
+    body: `<p>Sometimes a condition needs a value you have to compute first. Put a whole query in brackets and use its result:</p>
+      <pre>SELECT * FROM transactions
+WHERE type = 'card'
+  AND amount &gt; (SELECT AVG(amount)
+                FROM transactions
+                WHERE type = 'card');</pre>
+      <p>The inner query runs first and returns one number (a <b>scalar subquery</b>). The outer query compares against it.</p>`,
+    task: 'Show all transfers with an amount above the average <b>transfer</b> amount.',
+    starter: "SELECT *\nFROM transactions\nWHERE type = 'transfer'\n  AND amount > ( );",
+    expected: "SELECT * FROM transactions WHERE type = 'transfer' AND amount > (SELECT AVG(amount) FROM transactions WHERE type = 'transfer');",
+  },
+  {
+    part: 2, topic: 'IN (subquery)',
+    title: 'Filter by a list from another table',
+    body: `<p>A subquery can also return a whole <b>list</b>. <code>IN</code> checks membership:</p>
+      <pre>SELECT * FROM accounts
+WHERE customer_id IN (SELECT customer_id
+                      FROM customers
+                      WHERE city = 'Brno');</pre>
+      <p><code>NOT IN</code> is the opposite. Watch out: if the list contains a NULL, <code>NOT IN</code> returns nothing at all. <code>NOT EXISTS</code> is safer, and interviewers love asking about this.</p>`,
+    task: 'Show all transactions sent FROM a <code>business</code> account (use <code>IN</code> with a subquery on <code>accounts</code>).',
+    starter: 'SELECT *\nFROM transactions\nWHERE from_account IN ( );',
+    expected: "SELECT * FROM transactions WHERE from_account IN (SELECT account_id FROM accounts WHERE account_type = 'business');",
+  },
+  {
+    part: 2, topic: 'CTE (WITH)',
+    title: 'Name a step, then use it',
+    body: `<p>A <b>CTE</b> (common table expression) gives a subquery a name so you can read a query top to bottom:</p>
+      <pre>WITH spend AS (
+  SELECT from_account, SUM(amount) AS total
+  FROM transactions
+  WHERE type = 'card'
+  GROUP BY from_account
+)
+SELECT * FROM spend WHERE total &gt; 2000;</pre>
+      <p>You can chain several: <code>WITH a AS (…), b AS (SELECT … FROM a) SELECT … FROM b</code>. Interviewers like CTEs because they make your reasoning visible.</p>`,
+    task: 'With a CTE, total each account\'s <b>withdrawals</b> (call it <code>total</code>), then show only accounts whose total is over 1000.',
+    starter: "WITH w AS (\n  SELECT from_account, SUM(amount) AS total\n  FROM transactions\n  WHERE \n  GROUP BY \n)\nSELECT * FROM w WHERE ;",
+    expected: "WITH w AS (SELECT from_account, SUM(amount) AS total FROM transactions WHERE type = 'withdrawal' GROUP BY from_account) SELECT * FROM w WHERE total > 1000;",
+  },
+  {
+    part: 2, topic: 'CASE WHEN',
+    title: 'If/else inside SQL',
+    body: `<p><code>CASE</code> picks a value per row, checking conditions from top to bottom:</p>
+      <pre>SELECT tx_id, amount,
+  CASE WHEN amount &gt;= 1000 THEN 'large'
+       WHEN amount &gt;= 100  THEN 'medium'
+       ELSE 'small'
+  END AS size
+FROM transactions;</pre>
+      <p>Combined with <code>GROUP BY</code> it makes reports. Inside <code>SUM</code> it makes conditional totals: <code>SUM(CASE WHEN type = 'card' THEN amount ELSE 0 END)</code>.</p>`,
+    task: "Count transactions per size bucket: <code>'large'</code> (≥ 1000), <code>'medium'</code> (≥ 100), otherwise <code>'small'</code>. Two columns: the size and the count.",
+    starter: "SELECT\n  CASE WHEN amount >= 1000 THEN 'large'\n       \n       ELSE 'small'\n  END AS size,\n  COUNT(*)\nFROM transactions\nGROUP BY size;",
+    expected: "SELECT CASE WHEN amount >= 1000 THEN 'large' WHEN amount >= 100 THEN 'medium' ELSE 'small' END AS size, COUNT(*) FROM transactions GROUP BY size;",
+  },
+  {
+    part: 2, topic: 'UNION',
+    title: 'Stack results on top of each other',
+    body: `<p><code>UNION</code> puts the rows of two queries into one result. Both queries need the same number of columns:</p>
+      <pre>SELECT from_account AS account_id FROM transactions
+UNION
+SELECT to_account FROM transactions;</pre>
+      <p><code>UNION</code> removes duplicate rows. <code>UNION ALL</code> keeps them, and it's faster. "What's the difference between UNION and UNION ALL?" is a standard interview question.</p>`,
+    task: 'List every distinct account that appears as a sender OR a receiver (leave out the NULLs).',
+    starter: 'SELECT from_account AS account_id FROM transactions WHERE from_account IS NOT NULL\nUNION\nSELECT ;',
+    expected: 'SELECT from_account AS account_id FROM transactions WHERE from_account IS NOT NULL UNION SELECT to_account FROM transactions WHERE to_account IS NOT NULL;',
+  },
+  {
+    part: 2, topic: 'Dates',
+    title: 'Working with dates and times',
+    body: `<p>Here times are text like <code>'2026-03-14 13:58'</code>. SQLite has functions to cut and compare them:</p>
+      <pre>date(tx_time)                → '2026-03-14'
+strftime('%H', tx_time)      → '13'  (hour)
+julianday(b) - julianday(a)  → difference in days</pre>
+      <p>Other databases use different names: <code>CAST(… AS DATE)</code>, <code>EXTRACT(HOUR FROM …)</code>, <code>DATEDIFF</code>, <code>DATE_TRUNC</code>. Always say which database you're assuming in an interview.</p>`,
+    task: 'Count transactions per day. Two columns: the day (<code>date(tx_time)</code>) and the count, sorted by day.',
+    starter: 'SELECT date(tx_time) AS day, COUNT(*)\nFROM transactions\nGROUP BY \nORDER BY ;',
+    expected: 'SELECT date(tx_time) AS day, COUNT(*) FROM transactions GROUP BY day ORDER BY day;',
+    ordered: true,
+  },
+  {
+    part: 2, topic: 'Window: RANK',
+    title: 'Window functions',
+    body: `<p>A <b>window function</b> computes something across other rows but keeps every row. GROUP BY would squash them. The <code>OVER (…)</code> part defines the window:</p>
+      <pre>SELECT tx_id, amount,
+  ROW_NUMBER() OVER (ORDER BY amount DESC) AS rn,
+  RANK()       OVER (ORDER BY amount DESC) AS rnk
+FROM transactions;</pre>
+      <p>For ties of 500, 500, 400: <code>ROW_NUMBER</code> → 1,2,3. <code>RANK</code> → 1,1,3. <code>DENSE_RANK</code> → 1,1,2.</p>`,
+    task: 'Rank the <b>transfers</b> by amount with <code>RANK()</code> (biggest = 1). Show <code>tx_id</code>, <code>amount</code> and the rank for the top 5, best first.',
+    starter: "SELECT tx_id, amount,\n       RANK() OVER (ORDER BY amount DESC) AS rnk\nFROM transactions\nWHERE \nORDER BY rnk\nLIMIT 5;",
+    expected: "SELECT tx_id, amount, RANK() OVER (ORDER BY amount DESC) AS rnk FROM transactions WHERE type = 'transfer' ORDER BY rnk LIMIT 5;",
+    ordered: true,
+  },
+  {
+    part: 2, topic: 'PARTITION BY',
+    title: 'Top 1 per group',
+    body: `<p><code>PARTITION BY</code> restarts the window for each group, like GROUP BY but without losing rows. That solves the classic "top N per group" question:</p>
+      <pre>WITH r AS (
+  SELECT from_account, amount, counterparty,
+         ROW_NUMBER() OVER (PARTITION BY from_account
+                            ORDER BY amount DESC) AS rn
+  FROM transactions
+  WHERE type = 'card'
+)
+SELECT * FROM r WHERE rn = 1;</pre>
+      <p>You can't put <code>rn = 1</code> in the same query's WHERE, because window functions run at the SELECT step, after WHERE. That's why the CTE is needed.</p>`,
+    task: 'For each account, show its single largest <b>transfer</b>: two columns, <code>from_account</code> and <code>amount</code>.',
+    starter: "WITH r AS (\n  SELECT from_account, amount,\n         ROW_NUMBER() OVER (PARTITION BY  ORDER BY ) AS rn\n  FROM transactions\n  WHERE type = 'transfer'\n)\nSELECT from_account, amount FROM r WHERE rn = 1;",
+    expected: "WITH r AS (SELECT from_account, amount, ROW_NUMBER() OVER (PARTITION BY from_account ORDER BY amount DESC) AS rn FROM transactions WHERE type = 'transfer') SELECT from_account, amount FROM r WHERE rn = 1;",
+  },
+  {
+    part: 2, topic: 'LAG + running total',
+    title: 'Look at the previous row',
+    body: `<p><code>LAG(col)</code> reads the value from the previous row in the window, and <code>LEAD(col)</code> the next. Good for "change since last time":</p>
+      <pre>SELECT from_account, tx_time, amount,
+  LAG(amount) OVER (PARTITION BY from_account ORDER BY tx_time) AS prev_amount
+FROM transactions WHERE type = 'card';</pre>
+      <p>An aggregate with <code>OVER (ORDER BY …)</code> becomes a <b>running total</b>:</p>
+      <pre>SUM(amount) OVER (ORDER BY tx_time) AS running_total</pre>`,
+    task: 'Show every <b>deposit</b> with <code>tx_time</code>, <code>amount</code> and a running total of deposits in time order (oldest first).',
+    starter: "SELECT tx_time, amount,\n       SUM(amount) OVER (ORDER BY ) AS running_total\nFROM transactions\nWHERE type = 'deposit'\nORDER BY tx_time;",
+    expected: "SELECT tx_time, amount, SUM(amount) OVER (ORDER BY tx_time, tx_id) AS running_total FROM transactions WHERE type = 'deposit' ORDER BY tx_time, tx_id;",
+    ordered: true,
+  },
+  {
+    part: 2, topic: 'QA: duplicates',
+    title: 'Finding duplicates',
+    body: `<p>The most common data-quality check: group by the columns that <i>should</i> be unique and look for groups bigger than 1.</p>
+      <pre>SELECT full_name, birth_date, COUNT(*)
+FROM customers
+GROUP BY full_name, birth_date
+HAVING COUNT(*) &gt; 1;</pre>
+      <p>No rows back means no duplicates, and that's a valid, useful test result. In an interview, say which columns make a row unique (the <b>business key</b>) and why.</p>`,
+    task: 'Find accounts that withdrew the exact same amount more than once. Show <code>from_account</code>, <code>amount</code> and how many times.',
+    starter: "SELECT from_account, amount, COUNT(*) AS times\nFROM transactions\nWHERE type = 'withdrawal'\nGROUP BY \nHAVING ;",
+    expected: "SELECT from_account, amount, COUNT(*) AS times FROM transactions WHERE type = 'withdrawal' GROUP BY from_account, amount HAVING COUNT(*) > 1;",
+  },
+  {
+    part: 2, topic: 'QA: reconciliation',
+    title: 'Does copy A match copy B?',
+    body: `<p>Banks copy data between systems all the time, and QA proves the copies match. The table <code>regulator_export</code> should hold every transfer. The checks usually go in this order:</p>
+      <pre>-- 1. counts and totals
+SELECT COUNT(*), SUM(amount) FROM regulator_export;
+-- 2. missing on one side
+SELECT t.tx_id FROM transactions t
+LEFT JOIN regulator_export e ON e.tx_id = t.tx_id
+WHERE t.type = 'transfer' AND e.tx_id IS NULL;
+-- 3. present on both sides but different
+… JOIN … WHERE t.amount &lt;&gt; e.amount;</pre>
+      <p>An <b>orphan</b> is a row pointing to something that doesn't exist, like a transaction for an account that isn't in <code>accounts</code>. It's found with the same LEFT JOIN … IS NULL pattern.</p>`,
+    task: 'Step 1 of a reconciliation: one row with two columns, the number of transfers in <code>transactions</code> and the number of rows in <code>regulator_export</code>.',
+    starter: "SELECT\n  (SELECT COUNT(*) FROM transactions WHERE type = 'transfer') AS core,\n  ( ) AS export;",
+    expected: "SELECT (SELECT COUNT(*) FROM transactions WHERE type = 'transfer') AS core, (SELECT COUNT(*) FROM regulator_export) AS export;",
+  },
+  {
+    part: 2, topic: 'Changing data',
+    title: 'INSERT, UPDATE, DELETE and transactions',
+    body: `<pre>INSERT INTO accounts (account_id, customer_id, account_type, opened)
+VALUES ('ACC-9999', 'C101', 'savings', '2026-03-31');
+UPDATE accounts SET account_type = 'checking' WHERE account_id = 'ACC-9999';
+DELETE FROM accounts WHERE account_id = 'ACC-9999';</pre>
+      <p>An UPDATE or DELETE <b>without WHERE changes every row</b>. Testers run the WHERE as a SELECT first.</p>
+      <p>A <b>transaction</b> groups changes so they all happen or none do (that's the "A" in ACID). <code>BEGIN</code> starts one, <code>COMMIT</code> saves it, <code>ROLLBACK</code> undoes it. Inside, you can look at the effect before deciding.</p>`,
+    task: "In ONE run: <code>BEGIN;</code> change all <code>'student'</code> accounts to <code>'checking'</code>, <code>SELECT COUNT(*)</code> of checking accounts, then <code>ROLLBACK;</code> so nothing is really changed.",
+    starter: "BEGIN;\nUPDATE accounts SET account_type = 'checking' WHERE ;\nSELECT COUNT(*) FROM accounts WHERE account_type = 'checking';\nROLLBACK;",
+    expected: "BEGIN; UPDATE accounts SET account_type = 'checking' WHERE account_type = 'student'; SELECT COUNT(*) FROM accounts WHERE account_type = 'checking'; ROLLBACK;",
+    verify: "SELECT COUNT(*) = 2 FROM accounts WHERE account_type = 'student';",
+  },
+  {
+    part: 2, topic: 'COUNT & NULL traps',
+    title: 'The small details interviewers test',
+    body: `<p><code>COUNT(*)</code> counts rows. <code>COUNT(col)</code> skips NULLs. <code>COUNT(DISTINCT col)</code> counts different non-NULL values.</p>
+      <p>NULL spreads through calculations: <code>NULL + 5</code> is NULL, and <code>AVG</code> ignores NULLs. <code>COALESCE(col, 0)</code> swaps NULL for a default.</p>
+      <p><b>Dialects:</b> this game uses SQLite. Banks often run Oracle, SQL Server or PostgreSQL. <code>LIMIT 5</code> is <code>TOP 5</code> in SQL Server and <code>FETCH FIRST 5 ROWS ONLY</code> in Oracle. Date functions differ too. Everything else you learned here works the same.</p>`,
+    task: 'One row, three columns: <code>COUNT(*)</code>, <code>COUNT(to_account)</code> and <code>COUNT(DISTINCT to_account)</code> of <code>transactions</code>. Why are they different?',
+    starter: 'SELECT COUNT(*), , \nFROM transactions;',
+    expected: 'SELECT COUNT(*), COUNT(to_account), COUNT(DISTINCT to_account) FROM transactions;',
+  },
 ];

@@ -9,7 +9,7 @@
   "genre": "Investigation / deduction",
   "entry": "game/index.html",
   "domain": "SQL querying of a bank transaction database for anti-money-laundering and fraud checks (SQLite dialect)",
-  "knowledgeGoal": "Write SQL (SELECT, WHERE, ORDER BY, LIMIT, GROUP BY, COUNT DISTINCT, HAVING, INNER JOIN, LEFT JOIN) to isolate the one account that matches an audit rule, avoiding classic query mistakes.",
+  "knowledgeGoal": "Write SQL from SELECT/WHERE through GROUP BY, JOINs, subqueries, CTEs, CASE, UNION, window functions and transactions, and use it for QA data checks (duplicates, reconciliation), avoiding classic query mistakes.",
   "minutes": 20,
   "viewport": {
     "width": 1280,
@@ -188,8 +188,28 @@
                   }
                 }
               }
+            },
+            "regulator_export": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tx_id": {
+                    "type": "integer"
+                  },
+                  "account_id": {
+                    "type": "string"
+                  },
+                  "amount": {
+                    "type": "number"
+                  }
+                }
+              }
             }
           }
+        },
+        "track": {
+          "type": "integer"
         }
       }
     },
@@ -245,7 +265,8 @@
       ],
       "defaultDifficulty": 1,
       "scenarios": [
-        "solo"
+        "basic",
+        "interview"
       ],
       "splits": {
         "train": {
@@ -268,7 +289,21 @@
         "description": "Find the single account that satisfies an audit rule over joined bank tables, resisting near-miss decoys.",
         "eval": {
           "split": "heldout",
-          "scenario": "solo",
+          "scenario": "basic",
+          "metrics": [
+            "verified success",
+            "cases solved",
+            "wrong flags"
+          ]
+        },
+        "leakCheck": "Answers are regenerated from the seed; no answer is exposed in the observation."
+      },
+      {
+        "id": "interview-audit-query",
+        "description": "Find the account behind outlier, ranking, velocity, duplicate, reconciliation and daily-aggregate audit rules.",
+        "eval": {
+          "split": "heldout",
+          "scenario": "interview",
           "metrics": [
             "verified success",
             "cases solved",
