@@ -89,17 +89,17 @@
   function runQuery() {
     const sql = $('#sql').value.trim();
     const out = $('#results');
-    if (!sql) { out.innerHTML = '<p class="muted">Type a query first, e.g. <code>SELECT * FROM transactions LIMIT 10;</code></p>'; return; }
+    if (!sql) { out.innerHTML = '<p class="muted">Type a query first, e.g. <code>SELECT * FROM transactions LIMIT 10;</code></p>'; return null; }
     const t0 = performance.now();
     let res;
     try { res = db.exec(sql); } catch (e) {
       const msg = String(e.message || e);
       const tip = (FRIENDLY.find(([re]) => re.test(msg)) || [null, ''])[1];
       out.innerHTML = `<p class="err">✕ ${esc(msg)}</p>${tip ? `<p class="tip">${esc(tip)}</p>` : ''}`;
-      return;
+      return { error: msg };
     }
     const ms = (performance.now() - t0).toFixed(1);
-    if (!res.length) { out.innerHTML = `<p class="muted">Query ran in ${ms} ms and returned no rows.</p>`; return; }
+    if (!res.length) { out.innerHTML = `<p class="muted">Query ran in ${ms} ms and returned no rows.</p>`; return { columns: [], values: [] }; }
     const { columns, values } = res[res.length - 1];
     const shown = values.slice(0, 300);
     let html = `<p class="meta">${values.length} row${values.length === 1 ? '' : 's'} · ${ms} ms${values.length > 300 ? ' · showing first 300' : ''}</p>`;
@@ -113,6 +113,7 @@
       }).join('') + '</tr>';
     }
     out.innerHTML = html + '</tbody></table></div>';
+    return { columns, values };
   }
 
   // ---------- flagging ----------
@@ -158,6 +159,7 @@
     $('#stats').innerHTML = `<span>Case <b>${Math.min(S.round + 1, 6)}</b>/6</span><span class="pips">${pips}</span>` +
       `<span>Solved <b>${S.good}</b> · need <b>${S.target}</b></span><span>Attempts <b>${S.review ? '–' : S.left}</b></span>`;
 
+    if (mode === 'tutorial') return;
     if (status === 'playing' && shownRound !== S.round) {
       if (shownRound >= 0) drafts[shownRound] = $('#sql').value;
       shownRound = S.round;
@@ -173,7 +175,7 @@
       $('#results').innerHTML = '<p class="muted">Results appear here.</p>';
     }
 
-    $('#review').hidden = !(status === 'playing' && S.review && flow === 'playing');
+    $('#review').hidden = !(status === 'playing' && S.review && flow === 'playing' && mode === 'cases');
     if (S.review && status === 'playing') {
       const c = CASES[S.round];
       const ok = S.verdict === 'solved';
@@ -205,6 +207,9 @@
     shownRound = -1;
     for (const k of Object.keys(drafts)) delete drafts[k];
     flow = 'playing';
+    mode = 'cases';
+    $('#lesson').hidden = true; $('#case').hidden = false; $('#flag').hidden = false;
+    $('#mode-btn').hidden = false; $('#mode-btn').textContent = 'SQL tutorial';
     document.documentElement.dataset.gaState = 'playing';
     $('#ready').hidden = true;
     $('#end').hidden = true;
@@ -212,10 +217,103 @@
     $('#sql').focus();
   }
 
+  // ---------- tutorial ----------
+  const LESSONS = window.LEDGER_LESSONS;
+  let mode = 'cases';
+  let lessonIx = 0;
+  const lessonDrafts = {};
+  const doneKey = 'ledger-audit-tutorial-done';
+  const done = (() => { try { return new Set(JSON.parse(localStorage.getItem(doneKey) || '[]')); } catch (e) { return new Set(); } })();
+  const saveDone = () => { try { localStorage.setItem(doneKey, JSON.stringify([...done])); } catch (e) { /* storage may be unavailable */ } };
+
+  const norm = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : v === null ? '∅' : String(v));
+  const rowKey = (row) => JSON.stringify(row.map(norm).sort());
+  function sameAnswer(got, want, ordered, sql) {
+    if (got.values.length !== want.values.length) return `Your query returned ${got.values.length} row${got.values.length === 1 ? '' : 's'}; the answer has ${want.values.length}.`;
+    if (want.values.length && got.columns.length !== want.columns.length) return `You have ${got.columns.length} column${got.columns.length === 1 ? '' : 's'}; the answer has ${want.columns.length}${want.columns.length <= 4 ? ` (${want.columns.join(', ')})` : ''}.`;
+    const a = got.values.map(rowKey);
+    const b = want.values.map(rowKey);
+    if (ordered && a.every((k, i) => k === b[i])) return '';
+    const sa = [...a].sort(); const sb = [...b].sort();
+    const same = sa.every((k, i) => k === sb[i]);
+    if (ordered) return same && /order\s+by/i.test(sql) ? '' : same ? 'Right rows, wrong order. Add ORDER BY.' : 'Not quite the right rows. Check WHERE, ORDER BY and LIMIT.';
+    return same ? '' : 'Same number of rows, but different values. Check your WHERE condition and columns.';
+  }
+
+  function checkLesson() {
+    const got = runQuery();
+    if (!got || got.error) return;
+    const L = LESSONS[lessonIx];
+    const res = db.exec(L.expected);
+    const want = res.length ? res[res.length - 1] : { columns: [], values: [] };
+    const problem = sameAnswer(got, want, L.ordered, $('#sql').value);
+    if (problem) { toast('Not yet. ' + problem, 'bad', 7000); return; }
+    done.add(lessonIx); saveDone();
+    toast(lessonIx === LESSONS.length - 1 ? '✓ Correct! Tutorial complete. You are ready for the cases.' : '✓ Correct! Press Next for the next lesson.', 'good', 5000);
+    showLesson(lessonIx);
+  }
+
+  function showLesson(i) {
+    lessonDrafts[lessonIx] = $('#sql').value;
+    const changed = i !== lessonIx || !$('#lesson-title').textContent;
+    lessonIx = i;
+    const L = LESSONS[i];
+    const marks = LESSONS.map((_, k) => `<span class="pip ${done.has(k) ? 'ok' : ''} ${k === i ? 'now' : ''}"></span>`).join('');
+    $('#lesson-tag').textContent = `Lesson ${i + 1}/${LESSONS.length} · ${L.topic}${done.has(i) ? ' · ✓ done' : ''}`;
+    $('#lesson-title').textContent = L.title;
+    $('#lesson-body').innerHTML = L.body;
+    $('#lesson-task').innerHTML = `<p class="task-label">Your task</p><p>${L.task}</p>`;
+    $('#lesson-prev').disabled = i === 0;
+    $('#lesson-next').textContent = i === LESSONS.length - 1 ? (flow === 'playing' ? 'Back to the cases →' : 'Start the cases →') : 'Next →';
+    $('#stats').innerHTML = `<span>Tutorial</span><span class="pips">${marks}</span><span>${done.size}/${LESSONS.length} done</span>`;
+    if (changed) {
+      $('#sql').value = lessonDrafts[i] ?? L.starter;
+      $('#results').innerHTML = '<p class="muted">Write your query above and press Run. Your answer is checked automatically.</p>';
+    }
+  }
+
+  function enterTutorial() {
+    if (mode === 'tutorial') return;
+    if (flow === 'playing' && shownRound >= 0) drafts[shownRound] = $('#sql').value;
+    if (!db) { buildDb(); renderSchema(); }
+    mode = 'tutorial';
+    document.documentElement.dataset.mode = 'tutorial';
+    $('#ready').hidden = true;
+    $('#review').hidden = true;
+    $('#case').hidden = true;
+    $('#flag').hidden = true;
+    $('#lesson').hidden = false;
+    $('#mode-btn').hidden = flow !== 'playing';
+    $('#mode-btn').textContent = 'Back to the cases';
+    $('#lesson-title').textContent = '';
+    const first = LESSONS.findIndex((_, k) => !done.has(k));
+    lessonIx = first < 0 ? 0 : first;
+    showLesson(lessonIx);
+    $('#sql').focus();
+  }
+
+  function leaveTutorial() {
+    lessonDrafts[lessonIx] = $('#sql').value;
+    mode = 'cases';
+    document.documentElement.dataset.mode = 'cases';
+    $('#lesson').hidden = true;
+    $('#case').hidden = false;
+    $('#flag').hidden = false;
+    $('#mode-btn').hidden = false;
+    $('#mode-btn').textContent = 'SQL tutorial';
+    if (flow !== 'playing') { startRun(seed); return; }
+    const keep = shownRound;
+    shownRound = -1;
+    drafts[keep] = drafts[keep];
+    render();
+  }
+
+  function run() { if (mode === 'tutorial') checkLesson(); else runQuery(); }
+
   // ---------- events ----------
-  $('#run').addEventListener('click', runQuery);
+  $('#run').addEventListener('click', run);
   $('#sql').addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runQuery(); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
     else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); insertAtCursor('  '); }
   });
   $('#schema-list').addEventListener('click', (e) => {
@@ -252,6 +350,14 @@
     render();
   });
   $('#start').addEventListener('click', () => startRun(seed));
+  $('#start-tutorial').addEventListener('click', enterTutorial);
+  $('#mode-btn').addEventListener('click', () => (mode === 'tutorial' ? leaveTutorial() : enterTutorial()));
+  $('#lesson-prev').addEventListener('click', () => { if (lessonIx > 0) showLesson(lessonIx - 1); });
+  $('#lesson-next').addEventListener('click', () => { if (lessonIx < LESSONS.length - 1) showLesson(lessonIx + 1); else leaveTutorial(); });
+  $('#lesson-show').addEventListener('click', () => {
+    $('#sql').value = LESSONS[lessonIx].expected.replace(/ (FROM|WHERE|JOIN|GROUP BY|HAVING|ORDER BY|LIMIT) /g, '\n$1 ');
+    toast('Here is one answer. Read it, then press Run to check it.', '', 5000);
+  });
   $('#restart').addEventListener('click', () => startRun(seed + 1));
   $('#replay').addEventListener('click', () => startRun(seed));
 
@@ -261,9 +367,10 @@
   const wasm = Uint8Array.from(atob(window.SQL_WASM_BASE64), (c) => c.charCodeAt(0));
   window.initSqlJs({ wasmBinary: wasm }).then((lib) => {
     SQL = lib;
-    const b = $('#start');
-    b.disabled = false;
-    b.textContent = 'Open the case files';
+    $('#start').disabled = false;
+    const t = $('#start-tutorial');
+    t.disabled = false;
+    t.textContent = 'Start the tutorial';
     window.__GA_READY__ = true;
     document.documentElement.dataset.gaState = 'ready';
   }).catch((e) => {

@@ -101,3 +101,19 @@ td.null { color: var(--ga-mid); font-style: italic; }
 .overlay .buttons { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 #tally { padding-left: 20px; }
 #tally li.no { color: var(--ga-danger); }
+
+/* Tutorial */
+.mast-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+#mode-btn { box-shadow: none; }
+html[data-mode="tutorial"] #desk { grid-template-columns: minmax(340px, 500px) 1fr; }
+@media (max-width: 860px) { html[data-mode="tutorial"] #desk { grid-template-columns: 1fr; } }
+#lesson .tag { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; background: var(--ga-ink); color: var(--ga-surface); display: inline-block; padding: 2px 6px; }
+#lesson h2 { margin: 8px 0 6px; font-size: 22px; }
+#lesson-body p { line-height: 1.55; margin: 0 0 8px; font-weight: 400; }
+#lesson-body b { font-weight: 600; }
+#lesson pre { background: var(--ga-night); color: var(--ga-surface); padding: 8px 10px; margin: 0 0 10px; font-size: 13px; line-height: 1.45; overflow-x: auto; }
+#lesson-task { border: 2px solid var(--ga-ink); background: #fff; padding: 8px 10px; margin: 6px 0 10px; line-height: 1.5; }
+#lesson-task p { margin: 0; font-weight: 400; }
+#lesson-task .task-label { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 4px; }
+.lesson-nav { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+#ready .buttons, #end .buttons { justify-content: flex-end; }

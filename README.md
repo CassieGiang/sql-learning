@@ -5,7 +5,9 @@ A game for learning SQL by catching fraud in a bank's data. Built with [Game-Any
 ## Play now (no install)
 Open `game/index.html` in Chrome or Edge (download the repo and double-click it). If GitHub Pages is on for this repo, the root URL opens the game too.
 
-You're a compliance auditor at a fictional bank. Write real SQL (SQLite) against a month of
+**Start with the tutorial** (button on the first screen): 12 short lessons from zero. Tables, SELECT, WHERE, AND/OR, ORDER BY, LIMIT, COUNT/SUM, GROUP BY, NULL, JOIN, and the order a query actually runs in. Each lesson checks your answer automatically, and "Show me" reveals one if you're stuck. You can reopen the tutorial any time with the **SQL tutorial** button at the top.
+
+Then the cases: you're a compliance auditor at a fictional bank. Write real SQL (SQLite) against a month of
 bank data and flag the account behind each of six alerts:
 
 | Case | You practise |
